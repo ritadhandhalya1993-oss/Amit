@@ -3,66 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Training Dashboard Portal</title>
+    <title>Training Information Dashboard</title>
     <style>
-        :root { --primary: #1a73e8; --success: #28a745; --danger: #d93025; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 10px; }
-        .header { background: var(--primary); color: white; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        :root { --primary: #1a237e; --secondary: #1a73e8; --success: #2e7d32; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); margin: 0; padding: 15px; }
         
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .btn { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: white; font-weight: bold; cursor: pointer; text-align: center; }
-        .btn:active { transform: scale(0.95); }
-        .btn-dist.active { background: var(--primary); color: white; }
+        /* Header & Logo */
+        .header { background: white; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid var(--primary); }
+        .logo-box { display: flex; align-items: center; }
+        .logo-box img { height: 50px; margin-right: 12px; }
+        .title-text { line-height: 1.2; }
 
-        /* Pop-up Overlay */
-        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 100; }
-        .popup { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 15px; max-height: 80vh; overflow-y: auto; }
+        /* District Grid */
+        .district-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .dist-card { background: white; padding: 18px; border-radius: 10px; border: 1px solid #ddd; text-align: center; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .dist-card:active { transform: scale(0.95); background: #e8f0fe; }
+
+        /* Modal / Popup */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; width: 90%; max-width: 450px; padding: 25px; border-radius: 15px; position: relative; }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #666; }
+
+        /* Forms */
+        label { display: block; margin-top: 15px; font-size: 14px; font-weight: bold; color: #444; }
+        select, input, textarea { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        .add-btn { width: 100%; padding: 15px; background: var(--success); color: white; border: none; border-radius: 8px; margin-top: 20px; font-weight: bold; font-size: 16px; cursor: pointer; }
+
+        /* Professional Table Style (As per your image) */
+        .table-container { background: white; border-radius: 12px; margin-top: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); overflow: hidden; }
+        .table-header { background: #f1f3f4; padding: 15px; border-bottom: 2px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        .data-table th { background: #e8f0fe; color: var(--primary); padding: 12px; text-align: left; border: 1px solid #dee2e6; font-size: 14px; }
+        .data-table td { padding: 12px; border: 1px solid #dee2e6; font-size: 14px; color: #333; }
+        .data-table tr:nth-child(even) { background: #fafafa; }
         
-        .form-group { margin-top: 15px; border-top: 1px solid #eee; paddingTop: 15px; }
-        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        .save-btn { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 5px; font-weight: bold; }
-
-        .sheet-container { margin-top: 20px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #333; color: white; }
-        .reset-btn { background: var(--danger); color: white; border: none; padding: 8px; border-radius: 5px; font-size: 12px; }
+        /* Action Buttons */
+        .download-btn { background: #455a64; color: white; padding: 12px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .del-icon { color: #d32f2f; cursor: pointer; font-weight: bold; }
     </style>
 </head>
 <body>
 
 <div class="header">
-    <strong>Training Portal</strong>
-    <button class="reset-btn" onclick="masterReset()">Master Reset</button>
-</div>
-
-<div class="grid" id="districtGrid">
-    </div>
-
-<div id="popupOverlay" class="overlay">
-    <div class="popup">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 id="popTitle">કેડર પસંદ કરો</h3>
-            <button onclick="closePopup()" style="background:none; border:none; font-size:24px;">&times;</button>
-        </div>
-        <div class="grid" id="cadreGrid"></div>
-
-        <div id="entryForm" style="display:none;" class="form-group">
-            <h4 id="cadreTitle" style="color:var(--primary);"></h4>
-            <input type="text" id="empName" placeholder="કર્મચારીનું નામ">
-            <textarea id="workDetail" placeholder="કામની વિગત / ટ્રેનિંગ સ્ટેટસ"></textarea>
-            <button class="save-btn" onclick="saveData()">Add to Master Sheet</button>
+    <div class="logo-box">
+        <img src="https://health.gujarat.gov.in/images/gujarat-logo.png" alt="Logo">
+        <div class="title-text">
+            <div style="color: var(--primary); font-weight: bold;">આરોગ્ય વિભાગ</div>
+            <div style="font-size: 12px; color: #666;">ટ્રેનિંગ મેનેજમેન્ટ પોર્ટલ</div>
         </div>
     </div>
+    <button onclick="masterReset()" style="background:#ffebee; color:#c62828; border:1px solid #ef9a9a; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:12px;">Reset Sheet</button>
 </div>
 
-<div class="sheet-container">
-    <div style="background:#444; color:white; padding:10px;">Common Master Sheet</div>
-    <div style="overflow-x:auto;">
-        <table id="masterTable">
+<div class="district-grid" id="distGrid"></div>
+
+<div id="entryModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h3 id="distTitle" style="color: var(--primary); margin: 0;">જિલ્લો</h3>
+        
+        <label>કેડર પસંદ કરો (Drop-down):</label>
+        <select id="cadreSelect">
+            <option value="">-- પસંદ કરો --</option>
+            <option value="M.O.">M.O.</option>
+            <option value="Staff Nurse">Staff Nurse</option>
+            <option value="Pharmacist">Pharmacist</option>
+            <option value="Lab Tech">Lab Tech</option>
+            <option value="X-Ray Tech">X-Ray Tech</option>
+            <option value="ECG Tech">ECG Tech</option>
+        </select>
+
+        <label>કર્મચારીનું નામ:</label>
+        <input type="text" id="empName" placeholder="નામ એડ કરો...">
+
+        <label>ટ્રેનિંગની વિગત:</label>
+        <textarea id="workDetail" rows="2" placeholder="કઈ ટ્રેનિંગ પૂર્ણ કરેલ છે?"></textarea>
+
+        <button class="add-btn" onclick="saveEntry()">📊 શીટમાં સેવ કરો</button>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="table-header">
+        <span style="font-weight: bold; color: #555;">📊 ઇન્વેન્ટરી / ટ્રેનિંગ શીટ</span>
+    </div>
+    <div style="overflow-x: auto;">
+        <table class="data-table" id="dataTable">
             <thead>
                 <tr>
-                    <th>જિલ્લો</th><th>કેડર</th><th>નામ</th><th>વિગત</th>
+                    <th>જિલ્લો</th>
+                    <th>કેડર</th>
+                    <th>કર્મચારીનું નામ</th>
+                    <th>વિગત</th>
+                    <th>X</th>
                 </tr>
             </thead>
             <tbody id="tableBody"></tbody>
@@ -70,76 +103,95 @@
     </div>
 </div>
 
+<button class="download-btn" onclick="downloadCSV()">
+    📥 Excel (CSV) ડાઉનલોડ
+</button>
+
 <script>
     const districts = ["ભાવનગર", "અમરેલી", "જુનાગઢ", "ગીર સોમનાથ", "બોટાદ"];
-    const cadres = ["M.O.", "Staff Nurse", "Pharmacist", "Lab Tech", "ECG Tech"];
-    
-    let selectedDist = "";
-    let selectedCadre = "";
-    let masterData = JSON.parse(localStorage.getItem('gov_data')) || [];
+    let masterData = JSON.parse(localStorage.getItem('gov_training_master')) || [];
+    let currentDist = "";
 
-    // બટન લોડ કરવા
     function init() {
-        const dGrid = document.getElementById('districtGrid');
-        dGrid.innerHTML = districts.map(d => `<div class="btn btn-dist" onclick="openPopup('${d}')">📍 ${d}</div>`).join('');
+        const grid = document.getElementById('distGrid');
+        grid.innerHTML = districts.map(d => `<div class="dist-card" onclick="openModal('${d}')">📍 ${d}</div>`).join('');
         renderTable();
     }
 
-    function openPopup(dist) {
-        selectedDist = dist;
-        document.getElementById('popTitle').innerText = dist;
-        document.getElementById('popupOverlay').style.display = 'flex';
-        
-        const cGrid = document.getElementById('cadreGrid');
-        cGrid.innerHTML = cadres.map(c => `<div class="btn" onclick="showForm('${c}')">${c}</div>`).join('');
-        document.getElementById('entryForm').style.display = 'none';
+    function openModal(d) {
+        currentDist = d;
+        document.getElementById('distTitle').innerText = "📍 " + d;
+        document.getElementById('entryModal').style.display = 'flex';
     }
 
-    function showForm(cadre) {
-        selectedCadre = cadre;
-        document.getElementById('cadreTitle').innerText = cadre + " ની વિગત";
-        document.getElementById('entryForm').style.display = 'block';
+    function closeModal() {
+        document.getElementById('entryModal').style.display = 'none';
     }
 
-    function closePopup() {
-        document.getElementById('popupOverlay').style.display = 'none';
-    }
-
-    function saveData() {
+    function saveEntry() {
+        const cadre = document.getElementById('cadreSelect').value;
         const name = document.getElementById('empName').value;
         const detail = document.getElementById('workDetail').value;
 
-        if(!name || !detail) return alert("વિગત ભરો!");
+        if(!cadre || !name) return alert("નામ અને કેડર જરૂરી છે!");
 
-        const entry = { dist: selectedDist, cadre: selectedCadre, name, detail, id: Date.now() };
-        masterData.unshift(entry);
-        localStorage.setItem('gov_data', JSON.stringify(masterData));
+        const newEntry = { dist: currentDist, cadre, name, detail, id: Date.now() };
+        masterData.unshift(newEntry);
+        localStorage.setItem('gov_training_master', JSON.stringify(masterData));
         
+        renderTable();
+        closeModal();
+        // Clear fields
+        document.getElementById('cadreSelect').value = "";
         document.getElementById('empName').value = "";
         document.getElementById('workDetail').value = "";
-        renderTable();
-        closePopup();
-        alert("ડેટા સેવ થયો!");
     }
 
     function renderTable() {
         const body = document.getElementById('tableBody');
         body.innerHTML = masterData.map(item => `
             <tr>
-                <td>${item.dist}</td>
-                <td>${item.cadre}</td>
+                <td style="font-weight:bold; color:#1a73e8;">${item.dist}</td>
+                <td><span style="background:#e8f5e9; color:#2e7d32; padding:4px 8px; border-radius:4px; font-size:12px;">${item.cadre}</span></td>
                 <td>${item.name}</td>
                 <td>${item.detail}</td>
+                <td class="del-icon" onclick="deleteItem(${item.id})">✖</td>
             </tr>
         `).join('');
     }
 
-    function masterReset() {
-        if(confirm("બધો ડેટા ડિલીટ કરવો છે?")) {
-            masterData = [];
-            localStorage.removeItem('gov_data');
+    function deleteItem(id) {
+        if(confirm("આ એન્ટ્રી કાઢી નાખવી છે?")) {
+            masterData = masterData.filter(i => i.id !== id);
+            localStorage.setItem('gov_training_master', JSON.stringify(masterData));
             renderTable();
         }
+    }
+
+    function masterReset() {
+        if(confirm("સાવધાન! આખી શીટ ક્લીયર થઈ જશે. ચાલુ રાખવું છે?")) {
+            masterData = [];
+            localStorage.removeItem('gov_training_master');
+            renderTable();
+        }
+    }
+
+    // Excel (CSV) Download Function
+    function downloadCSV() {
+        if(masterData.length === 0) return alert("ડાઉનલોડ કરવા માટે કોઈ ડેટા નથી!");
+        let csv = "District,Cadre,Employee Name,Details\n";
+        masterData.forEach(row => {
+            csv += `${row.dist},${row.cadre},${row.name},${row.detail}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('hidden', '');
+        a.setAttribute('href', url);
+        a.setAttribute('download', 'Training_Data.csv');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
     }
 
     init();
