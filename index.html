@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training Dashboard Portal</title>
+    <style>
+        :root { --primary: #1a73e8; --success: #28a745; --danger: #d93025; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 10px; }
+        .header { background: var(--primary); color: white; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: white; font-weight: bold; cursor: pointer; text-align: center; }
+        .btn:active { transform: scale(0.95); }
+        .btn-dist.active { background: var(--primary); color: white; }
+
+        /* Pop-up Overlay */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .popup { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 15px; max-height: 80vh; overflow-y: auto; }
+        
+        .form-group { margin-top: 15px; border-top: 1px solid #eee; paddingTop: 15px; }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .save-btn { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 5px; font-weight: bold; }
+
+        .sheet-container { margin-top: 20px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #333; color: white; }
+        .reset-btn { background: var(--danger); color: white; border: none; padding: 8px; border-radius: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <strong>Training Portal</strong>
+    <button class="reset-btn" onclick="masterReset()">Master Reset</button>
+</div>
+
+<div class="grid" id="districtGrid">
+    </div>
+
+<div id="popupOverlay" class="overlay">
+    <div class="popup">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 id="popTitle">કેડર પસંદ કરો</h3>
+            <button onclick="closePopup()" style="background:none; border:none; font-size:24px;">&times;</button>
+        </div>
+        <div class="grid" id="cadreGrid"></div>
+
+        <div id="entryForm" style="display:none;" class="form-group">
+            <h4 id="cadreTitle" style="color:var(--primary);"></h4>
+            <input type="text" id="empName" placeholder="કર્મચારીનું નામ">
+            <textarea id="workDetail" placeholder="કામની વિગત / ટ્રેનિંગ સ્ટેટસ"></textarea>
+            <button class="save-btn" onclick="saveData()">Add to Master Sheet</button>
+        </div>
+    </div>
+</div>
+
+<div class="sheet-container">
+    <div style="background:#444; color:white; padding:10px;">Common Master Sheet</div>
+    <div style="overflow-x:auto;">
+        <table id="masterTable">
+            <thead>
+                <tr>
+                    <th>જિલ્લો</th><th>કેડર</th><th>નામ</th><th>વિગત</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const districts = ["ભાવનગર", "અમરેલી", "જુનાગઢ", "ગીર સોમનાથ", "બોટાદ"];
+    const cadres = ["M.O.", "Staff Nurse", "Pharmacist", "Lab Tech", "ECG Tech"];
+    
+    let selectedDist = "";
+    let selectedCadre = "";
+    let masterData = JSON.parse(localStorage.getItem('gov_data')) || [];
+
+    // બટન લોડ કરવા
+    function init() {
+        const dGrid = document.getElementById('districtGrid');
+        dGrid.innerHTML = districts.map(d => `<div class="btn btn-dist" onclick="openPopup('${d}')">📍 ${d}</div>`).join('');
+        renderTable();
+    }
+
+    function openPopup(dist) {
+        selectedDist = dist;
+        document.getElementById('popTitle').innerText = dist;
+        document.getElementById('popupOverlay').style.display = 'flex';
+        
+        const cGrid = document.getElementById('cadreGrid');
+        cGrid.innerHTML = cadres.map(c => `<div class="btn" onclick="showForm('${c}')">${c}</div>`).join('');
+        document.getElementById('entryForm').style.display = 'none';
+    }
+
+    function showForm(cadre) {
+        selectedCadre = cadre;
+        document.getElementById('cadreTitle').innerText = cadre + " ની વિગત";
+        document.getElementById('entryForm').style.display = 'block';
+    }
+
+    function closePopup() {
+        document.getElementById('popupOverlay').style.display = 'none';
+    }
+
+    function saveData() {
+        const name = document.getElementById('empName').value;
+        const detail = document.getElementById('workDetail').value;
+
+        if(!name || !detail) return alert("વિગત ભરો!");
+
+        const entry = { dist: selectedDist, cadre: selectedCadre, name, detail, id: Date.now() };
+        masterData.unshift(entry);
+        localStorage.setItem('gov_data', JSON.stringify(masterData));
+        
+        document.getElementById('empName').value = "";
+        document.getElementById('workDetail').value = "";
+        renderTable();
+        closePopup();
+        alert("ડેટા સેવ થયો!");
+    }
+
+    function renderTable() {
+        const body = document.getElementById('tableBody');
+        body.innerHTML = masterData.map(item => `
+            <tr>
+                <td>${item.dist}</td>
+                <td>${item.cadre}</td>
+                <td>${item.name}</td>
+                <td>${item.detail}</td>
+            </tr>
+        `).join('');
+    }
+
+    function masterReset() {
+        if(confirm("બધો ડેટા ડિલીટ કરવો છે?")) {
+            masterData = [];
+            localStorage.removeItem('gov_data');
+            renderTable();
+        }
+    }
+
+    init();
+</script>
+
+</body>
+</html>
